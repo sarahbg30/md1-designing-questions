@@ -1,0 +1,6 @@
+# only the Rotopia site goes online; everything else in this folder stays private
+/*
+!/.gitignore
+!/README.md
+!/rotopia-site/
+.DS_Store
