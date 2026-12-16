@@ -18,6 +18,8 @@ For me, rot is a "secret third thing": not preserved, not destroyed, but transfo
 
 **[A map of rotopia](https://sarahbg30.github.io/md1-designing-questions/rotopia-site/)**: an interactive map of the research.
 
+Music: *SOLACE (moody organic glitchy electronica)* by [Soularflair](https://freemusicarchive.org/music/Soularflair/), [CC BY](https://creativecommons.org/licenses/by/4.0/), via Free Music Archive (blob mode) · *Cartier - Hyperpop* by [JayStacksBeats](https://pixabay.com/users/jaystacksbeats-53220121/), Pixabay Content License (AI hyperbaroque mode).
+
 ## Key references
 
 ### Theoretical
