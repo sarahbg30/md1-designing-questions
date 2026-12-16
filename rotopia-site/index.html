@@ -136,8 +136,8 @@
 <div id="modes"></div>
 <div id="nav"><button id="prev" aria-label="previous">‹</button><button id="next" aria-label="next">›</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797441258"></script>
-<script src="images.js?v=1797441258"></script>
+<script src="data.js?v=1797444063"></script>
+<script src="images.js?v=1797444063"></script>
 <script>
 (() => {
 'use strict';
@@ -1317,6 +1317,42 @@ function drawRuinFront(t) {
 }
 
 let t0 = performance.now();
+// ---------- idle ball (phones): when nobody touches the screen, a yellow ball travels along the threads ----------
+const WANDER = LITE, IDLE_MS = 4000;
+let lastTouch = performance.now(), wand = null, wandAlpha = 0, wandPrev = 0;
+addEventListener('pointerdown', () => { lastTouch = performance.now(); });
+function pickThread(node, from, vx0, vy0, vx1, vy1) {
+  const inView = th => !(th.maxX < vx0 || th.minX > vx1 || th.maxY < vy0 || th.minY > vy1);
+  let c = threads.filter(th => th !== from && !th.dashed && clock > th.born + th.grow && (node ? (th.a === node || th.b === node) : inView(th)));
+  const seen = c.filter(inView); if (seen.length) c = seen;
+  if (!c.length) return null;
+  const th = c[(Math.random() * c.length) | 0];
+  const fwd = node ? th.a === node : Math.random() < .5;
+  return { th, s: fwd ? 0 : 1, dir: fwd ? 1 : -1 };
+}
+function drawWanderer(now, vx0, vy0, vx1, vy1) {
+  if (!WANDER) return;
+  const dt = Math.min(.1, (now - (wandPrev || now)) / 1000); wandPrev = now;
+  const idle = now - lastTouch > IDLE_MS && !ptrs.size;
+  wandAlpha = Math.max(0, Math.min(1, wandAlpha + (idle ? dt : -dt * 3)));
+  if (!idle && wandAlpha === 0) { wand = null; return; }
+  if (!wand) { wand = pickThread(null, null, vx0, vy0, vx1, vy1); if (!wand) return; }
+  // move about 90 screen pixels per second along the thread
+  wand.s += wand.dir * dt * 90 / cam.s / (wand.th.path.len || 1);
+  if (wand.s > 1 || wand.s < 0) {
+    const node = wand.dir > 0 ? wand.th.b : wand.th.a;
+    wand = pickThread(node, wand.th, vx0, vy0, vx1, vy1) || { th: wand.th, s: Math.max(0, Math.min(1, wand.s)), dir: -wand.dir };
+  }
+  const [x, y] = at(wand.th.path, Math.max(0, Math.min(1, wand.s)));
+  if (x < vx0 || x > vx1 || y < vy0 || y > vy1) { wand = null; return; }
+  const r = 13 / cam.s, pulse = 1 + .12 * Math.sin(now / 180);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = wandAlpha;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
+  g.addColorStop(0, 'rgba(255,240,80,.55)'); g.addColorStop(1, 'rgba(255,220,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#f7e21c'; ctx.beginPath(); ctx.arc(x, y, r * pulse, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+}
 let lastFrame = 0;
 function frame(now) {
   // phones: 30 frames per second is enough and halves the work
@@ -1346,6 +1382,7 @@ function frame(now) {
     drawDots(clock);
     ctx.globalCompositeOperation = 'source-over';
   }
+  drawWanderer(now, vx0, vy0, vx1, vy1);
   if (mode === 'baroque') { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawBaroqueFront(clock); }
   else if (mode === 'ruin') { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawRuinFront(clock); }
   world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
