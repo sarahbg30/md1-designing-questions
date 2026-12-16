@@ -62,7 +62,7 @@
   html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
   #nav { display: none; position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); gap: 14px; transition: opacity .4s; }
   #nav button {
-    all: unset; cursor: pointer; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+    all: unset; cursor: pointer; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
     font: 600 26px "Inter", Helvetica, Arial, sans-serif; color: #f2dc1b;
     border: 1.5px solid rgba(242, 220, 27, .5); background: rgba(0, 0, 0, .65);
   }
@@ -134,10 +134,10 @@
 <div id="world"></div>
 <div id="hud"></div>
 <div id="modes"></div>
-<div id="nav"><button id="prev" aria-label="previous">‹</button><button id="next" aria-label="next">›</button></div>
+<div id="nav"><button id="zout" aria-label="zoom out">−</button><button id="prev" aria-label="previous">‹</button><button id="next" aria-label="next">›</button><button id="zin" aria-label="zoom in">+</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797444352"></script>
-<script src="images.js?v=1797444352"></script>
+<script src="data.js?v=1797444576"></script>
+<script src="images.js?v=1797444576"></script>
 <script>
 (() => {
 'use strict';
@@ -418,7 +418,7 @@ function stepCam(now) {
   const e = ease(t);
   // zoom out a little in the middle of the flight, then in
   const f = anim.from, to = anim.to;
-  const ls = Math.log(f.s) * (1 - e) + Math.log(to.s) * e - Math.sin(Math.PI * e) * .35;
+  const ls = Math.log(f.s) * (1 - e) + Math.log(to.s) * e - (anim.flat ? 0 : Math.sin(Math.PI * e) * .35);
   const s = Math.exp(ls);
   // interpolate the world point at the screen centre
   const cx0 = (W / 2 - f.x) / f.s, cy0 = (H / 2 - f.y) / f.s;
@@ -1444,7 +1444,16 @@ addEventListener('pointerup', ptrEnd); addEventListener('pointercancel', ptrEnd)
 const step = dir => goTo(ORDER[(ORDER.indexOf(current) + ORDER.length + dir) % ORDER.length]);
 document.getElementById('prev').onclick = e => { e.stopPropagation(); step(-1); };
 document.getElementById('next').onclick = e => { e.stopPropagation(); step(1); };
-if (matchMedia('(pointer: coarse)').matches) document.getElementById('hint').textContent = '‹ › next part · drag to move · pinch to zoom · blob / AI hyperbaroque to change mode';
+// zoom buttons (phones): smooth zoom toward the centre of the screen
+function zoomBy(f) {
+  lastTouch = performance.now();
+  const from = { ...cam }, base = anim && anim.flat ? anim.to : cam, ns = Math.min(3, Math.max(.05, base.s * f));
+  const to = { s: ns, x: W / 2 - (W / 2 - base.x) * ns / base.s, y: H / 2 - (H / 2 - base.y) * ns / base.s };
+  anim = { from, to, t0: performance.now(), dur: 450, flat: true };
+}
+document.getElementById('zin').onclick = e => { e.stopPropagation(); zoomBy(1.5); };
+document.getElementById('zout').onclick = e => { e.stopPropagation(); zoomBy(1 / 1.5); };
+if (matchMedia('(pointer: coarse)').matches) document.getElementById('hint').textContent = '‹ › next part · + − zoom · drag to move · blob / AI hyperbaroque to change mode';
 addEventListener('wheel', e => {
   e.preventDefault(); anim = null;
   const f = Math.exp(-e.deltaY * .0015);
