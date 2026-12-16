@@ -185,8 +185,8 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="nav"><button id="zout" aria-label="zoom out">−</button><button id="zin" aria-label="zoom in">+</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797445345"></script>
-<script src="images.js?v=1797445345"></script>
+<script src="data.js?v=1797445470"></script>
+<script src="images.js?v=1797445470"></script>
 <script>
 (() => {
 'use strict';
@@ -1406,7 +1406,7 @@ function drawWanderer(now, vx0, vy0, vx1, vy1) {
   let x, y;
   if (wand.cross) {
     // crossing a word: glide over it from where the thread arrives to where the next one leaves
-    const c = wand.cross; c.u = Math.min(1, c.u + speed * .35 / c.len); // slower over the word
+    const c = wand.cross; c.u = Math.min(1, c.u + speed * (c.gone ? 2.5 : .35) / c.len); // slow over a word, quick over a rotted one
     const e = c.u * c.u * (3 - 2 * c.u);
     x = c.x0 + (c.x1 - c.x0) * e; y = c.y0 + (c.y1 - c.y0) * e - Math.sin(Math.PI * c.u) * Math.min(40, c.len * .08);
     if (c.u >= 1) wand = c.next;
@@ -1417,8 +1417,8 @@ function drawWanderer(now, vx0, vy0, vx1, vy1) {
       const [ax, ay] = at(wand.th.path, wand.dir > 0 ? 1 : 0);
       const next = pickThread(node, wand.th, vx0, vy0, vx1, vy1) || { th: wand.th, s: wand.dir > 0 ? 1 : 0, dir: -wand.dir };
       const [bx, by] = at(next.th.path, next.s);
-      rotWord(node);
-      wand = { th: next.th, s: next.s, dir: next.dir, cross: { x0: ax, y0: ay, x1: bx, y1: by, u: 0, len: Math.max(60, Math.hypot(bx - ax, by - ay)), next } };
+      const gone = rotten.has(node); rotWord(node);
+      wand = { th: next.th, s: next.s, dir: next.dir, cross: { gone, x0: ax, y0: ay, x1: bx, y1: by, u: 0, len: Math.max(60, Math.hypot(bx - ax, by - ay)), next } };
       x = ax; y = ay;
     } else [x, y] = at(wand.th.path, wand.s);
   }
