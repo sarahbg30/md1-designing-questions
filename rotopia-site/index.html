@@ -335,8 +335,8 @@ const zoneByPart = {};
 MAP.zones.forEach(z => zoneByPart[z.n.replace('zone ', '')] = z);
 const views = {
   0: { x: 0, y: 0, w: MAP.W, h: MAP.H },
-  1: zoneByPart[1], 2: zoneByPart[2],
-  3: zoneByPart[3], 4: zoneByPart[4], 5: zoneByPart[5],
+  1: (MAP.views && MAP.views[1]) || zoneByPart[1], 2: (MAP.views && MAP.views[2]) || zoneByPart[2],
+  3: (MAP.views && MAP.views[3]) || zoneByPart[3], 4: (MAP.views && MAP.views[4]) || zoneByPart[4], 5: (MAP.views && MAP.views[5]) || zoneByPart[5],
 };
 const ORDER = [0, 1, 2, 3, 4, 5];
 let current = 0;
