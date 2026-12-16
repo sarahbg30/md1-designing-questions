@@ -72,11 +72,32 @@
   body.lite .lbl.k { box-shadow: none; }
   body.lite .pic { box-shadow: 0 0 0 2px rgba(242, 220, 27, .35); }
   body.lite #world { will-change: transform; }
+  /* a word the ball passes over: glows, turns sickly, then recovers */
+  @keyframes rotglow {
+    0% { color: #fffbd0; text-shadow: 0 0 10px #fff27a, 0 0 26px #f2dc1b; filter: none; }
+    35% { color: #c9ff6a; text-shadow: 0 0 12px #9dff3a, 0 0 34px #4f8f00, 0 2px 6px #3d2a00; filter: blur(.6px) saturate(1.6); }
+    70% { color: #b7a24a; text-shadow: 0 0 10px #6f7d10, 0 3px 10px #2b1e00; filter: blur(.3px) sepia(.5); }
+    100% { filter: none; }
+  }
+  @keyframes rotglowk {
+    0% { background: #fff27a; box-shadow: 0 0 24px #fff27a, 0 0 60px #f2dc1b; }
+    35% { background: #b9e83a; box-shadow: 0 0 26px #9dff3a, 0 0 70px #4f8f00; filter: blur(.4px) saturate(1.5); }
+    70% { background: #a89436; box-shadow: 0 0 18px #6f7d10; filter: sepia(.6); }
+    100% { filter: none; }
+  }
+  .lbl.rotting { animation: rotglow 4s ease-out; }
+  .lbl.k.rotting { animation: rotglowk 4s ease-out; }
+  #joy { display: none; position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom));
+    width: 112px; height: 112px; border-radius: 50%; border: 1.5px solid rgba(242, 220, 27, .45); background: rgba(0, 0, 0, .55); transition: opacity .4s; touch-action: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    background: #f2dc1b; box-shadow: 0 0 18px rgba(242, 220, 27, .6); }
+  body.clean #joy { opacity: 0; }
   @media (pointer: coarse), (max-width: 700px) {
-    #nav { display: flex; }
+    #nav { display: grid; grid-template-columns: 50px 50px; left: auto; right: calc(18px + env(safe-area-inset-right)); transform: none; gap: 10px; }
+    #joy { display: block; }
     #modes { top: calc(10px + env(safe-area-inset-top)); left: 10px; }
     #modes button { padding: 9px 14px; font-size: 13px; }
-    #hint { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); text-align: center; }
+    #hint { left: 12px; right: 12px; bottom: calc(150px + env(safe-area-inset-bottom)); text-align: center; }
   }
   body, .lbl, .pic { transition: background .8s, color .8s, filter .8s, box-shadow .8s, border-radius .8s; }
 
@@ -134,10 +155,11 @@
 <div id="world"></div>
 <div id="hud"></div>
 <div id="modes"></div>
-<div id="nav"><button id="zout" aria-label="zoom out">−</button><button id="prev" aria-label="previous">‹</button><button id="next" aria-label="next">›</button><button id="zin" aria-label="zoom in">+</button></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="nav"><button id="zout" aria-label="zoom out">−</button><button id="zin" aria-label="zoom in">+</button><button id="prev" aria-label="previous">‹</button><button id="next" aria-label="next">›</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797444824"></script>
-<script src="images.js?v=1797444824"></script>
+<script src="data.js?v=1797444980"></script>
+<script src="images.js?v=1797444980"></script>
 <script>
 (() => {
 'use strict';
@@ -1330,6 +1352,13 @@ function pickThread(node, from, vx0, vy0, vx1, vy1) {
   const fwd = node ? th.a === node : Math.random() < .5;
   return { th, s: fwd ? 0 : 1, dir: fwd ? 1 : -1 };
 }
+// when the ball passes a word, the word glows and rots for a moment
+const labelOf = {}; labels.forEach(l => { if (l.n && l.n.id) labelOf[l.n.id] = l.el; });
+function rotWord(id) {
+  const el = labelOf[id]; if (!el) return;
+  el.classList.remove('rotting'); void el.offsetWidth; el.classList.add('rotting');
+  clearTimeout(el._rt); el._rt = setTimeout(() => el.classList.remove('rotting'), 4200);
+}
 function drawWanderer(now, vx0, vy0, vx1, vy1) {
   if (!WANDER) return;
   const dt = Math.min(.1, (now - (wandPrev || now)) / 1000); wandPrev = now;
@@ -1337,13 +1366,26 @@ function drawWanderer(now, vx0, vy0, vx1, vy1) {
   wandAlpha = Math.max(0, Math.min(1, wandAlpha + (idle ? dt : -dt * 3)));
   if (!idle && wandAlpha === 0) { wand = null; return; }
   if (!wand) { wand = pickThread(null, null, vx0, vy0, vx1, vy1); if (!wand) return; }
-  // move about 40 screen pixels per second along the thread
-  wand.s += wand.dir * dt * 40 / cam.s / (wand.th.path.len || 1);
-  if (wand.s > 1 || wand.s < 0) {
-    const node = wand.dir > 0 ? wand.th.b : wand.th.a;
-    wand = pickThread(node, wand.th, vx0, vy0, vx1, vy1) || { th: wand.th, s: Math.max(0, Math.min(1, wand.s)), dir: -wand.dir };
+  const speed = dt * 40 / cam.s; // about 40 screen pixels per second
+  let x, y;
+  if (wand.cross) {
+    // crossing a word: glide over it from where the thread arrives to where the next one leaves
+    const c = wand.cross; c.u = Math.min(1, c.u + speed / c.len);
+    const e = c.u * c.u * (3 - 2 * c.u);
+    x = c.x0 + (c.x1 - c.x0) * e; y = c.y0 + (c.y1 - c.y0) * e - Math.sin(Math.PI * c.u) * Math.min(40, c.len * .08);
+    if (c.u >= 1) wand = c.next;
+  } else {
+    wand.s += wand.dir * speed / (wand.th.path.len || 1);
+    if (wand.s > 1 || wand.s < 0) {
+      const node = wand.dir > 0 ? wand.th.b : wand.th.a;
+      const [ax, ay] = at(wand.th.path, wand.dir > 0 ? 1 : 0);
+      const next = pickThread(node, wand.th, vx0, vy0, vx1, vy1) || { th: wand.th, s: wand.dir > 0 ? 1 : 0, dir: -wand.dir };
+      const [bx, by] = at(next.th.path, next.s);
+      rotWord(node);
+      wand = { th: next.th, s: next.s, dir: next.dir, cross: { x0: ax, y0: ay, x1: bx, y1: by, u: 0, len: Math.max(60, Math.hypot(bx - ax, by - ay)), next } };
+      x = ax; y = ay;
+    } else [x, y] = at(wand.th.path, wand.s);
   }
-  const [x, y] = at(wand.th.path, Math.max(0, Math.min(1, wand.s)));
   // the screen follows the ball, softly
   if (idle && !anim) {
     const k = (1 - Math.exp(-dt * 1.6)) * wandAlpha;
@@ -1374,6 +1416,7 @@ function frame(now) {
   clock = (now - t0) / 1000;
   stepGrowth();
   if ((clock * 2 | 0) !== (window._dk || 0)) { window._dk = clock * 2 | 0; stepDecay(); }
+  stepJoy(now);
   stepCam(now);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
@@ -1437,7 +1480,7 @@ addEventListener('keydown', e => {
 const ptrs = new Map(); let pinch = null;
 const mid = () => { const p = [...ptrs.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1 }; };
 addEventListener('pointerdown', e => {
-  if (e.target.closest && e.target.closest('button')) return;
+  if (e.target.closest && e.target.closest('button, #joy')) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null; document.body.classList.add('dragging');
   if (ptrs.size === 2) pinch = mid();
 });
@@ -1458,9 +1501,29 @@ function zoomBy(f) {
   const to = { s: ns, x: W / 2 - (W / 2 - base.x) * ns / base.s, y: H / 2 - (H / 2 - base.y) * ns / base.s };
   anim = { from, to, t0: performance.now(), dur: 450, flat: true };
 }
+// joystick (phones): push the knob to travel across the map
+const joy = document.getElementById('joy'), knob = document.getElementById('knob');
+let jv = null, joyPrev = 0;
+const joyMove = e => {
+  const b = joy.getBoundingClientRect(), R = b.width / 2 - 14;
+  let dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+  const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`; jv = { x: dx / R, y: dy / R };
+};
+joy.addEventListener('pointerdown', e => { e.stopPropagation(); joy.setPointerCapture(e.pointerId); anim = null; joyMove(e); });
+joy.addEventListener('pointermove', e => { if (jv) joyMove(e); });
+const joyEnd = () => { jv = null; knob.style.transform = ''; };
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+function stepJoy(now) {
+  const dt = Math.min(.1, (now - (joyPrev || now)) / 1000); joyPrev = now;
+  if (!jv) return;
+  lastTouch = now; anim = null;
+  const v = 520 * Math.min(1, Math.hypot(jv.x, jv.y)) ** 1.5 / (Math.hypot(jv.x, jv.y) || 1); // screen px per second
+  cam.x -= jv.x * v * dt; cam.y -= jv.y * v * dt;
+}
 document.getElementById('zin').onclick = e => { e.stopPropagation(); zoomBy(1.5); };
 document.getElementById('zout').onclick = e => { e.stopPropagation(); zoomBy(1 / 1.5); };
-if (matchMedia('(pointer: coarse)').matches) document.getElementById('hint').textContent = '‹ › next part · + − zoom · drag to move · blob / AI hyperbaroque to change mode';
+if (matchMedia('(pointer: coarse)').matches) document.getElementById('hint').textContent = 'joystick to move · + − zoom · ‹ › next part · blob / AI hyperbaroque to change mode';
 addEventListener('wheel', e => {
   e.preventDefault(); anim = null;
   const f = Math.exp(-e.deltaY * .0015);
