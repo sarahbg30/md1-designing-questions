@@ -101,6 +101,12 @@
   .lbl.on.k.rotten { animation: rotawayk 5s ease-in forwards; }
   @keyframes reborn { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: none; } }
   .lbl.reborn { animation: reborn .8s ease-out; }
+  #wand { position: fixed; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; z-index: 5; will-change: transform; }
+  #wand::before { content: ''; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%;
+    background: #f7e21c; box-shadow: 0 0 14px 6px rgba(255, 236, 60, .55), 0 0 40px 14px rgba(255, 220, 0, .25); }
+  #wand.gem::before { content: '💎'; background: none; box-shadow: none; width: 44px; height: 44px; left: -22px; top: -22px;
+    font: 34px/44px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; text-align: center;
+    filter: drop-shadow(0 0 10px rgba(255, 255, 255, .9)) drop-shadow(0 0 22px rgba(255, 120, 220, .8)); }
   #rotcount { position: fixed; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top));
     padding: 8px 14px; border-radius: 16px; font: 700 13px "Inter", Helvetica, Arial, sans-serif; color: #c9ff6a;
     border: 1.5px solid rgba(157, 255, 58, .5); background: rgba(0, 0, 0, .6); box-shadow: 0 0 16px rgba(157, 255, 58, .25);
@@ -174,12 +180,13 @@
 <div id="world"></div>
 <div id="hud"></div>
 <div id="modes"></div>
+<div id="wand"></div>
 <div id="rotcount"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="nav"><button id="zout" aria-label="zoom out">−</button><button id="zin" aria-label="zoom in">+</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797445210"></script>
-<script src="images.js?v=1797445210"></script>
+<script src="data.js?v=1797445345"></script>
+<script src="images.js?v=1797445345"></script>
 <script>
 (() => {
 'use strict';
@@ -1387,12 +1394,13 @@ function unrotAll() {
     el.classList.remove('rotten'); el.classList.add('reborn'); setTimeout(() => el.classList.remove('reborn'), 900); });
   rotten.clear(); rotCount.classList.remove('on');
 }
+const wandEl = document.getElementById('wand');
 function drawWanderer(now, vx0, vy0, vx1, vy1) {
   if (!WANDER) return;
   const dt = Math.min(.1, (now - (wandPrev || now)) / 1000); wandPrev = now;
   const idle = now - lastTouch > IDLE_MS && !ptrs.size;
   wandAlpha = Math.max(0, Math.min(1, wandAlpha + (idle ? dt : -dt * 3)));
-  if (!idle && wandAlpha === 0) { wand = null; return; }
+  if (!idle && wandAlpha === 0) { wand = null; wandEl.style.opacity = 0; return; }
   if (!wand) { wand = pickThread(null, null, vx0, vy0, vx1, vy1); if (!wand) return; }
   const speed = dt * 40 / cam.s; // about 40 screen pixels per second
   let x, y;
@@ -1419,22 +1427,11 @@ function drawWanderer(now, vx0, vy0, vx1, vy1) {
     const k = (1 - Math.exp(-dt * 1.6)) * wandAlpha;
     cam.x += (W / 2 - (x * cam.s + cam.x)) * k; cam.y += (H / 2 - (y * cam.s + cam.y)) * k;
   }
-  const r = 8 / cam.s, pulse = 1 + .12 * Math.sin(now / 180);
-  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = wandAlpha;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
-  g.addColorStop(0, 'rgba(255,240,80,.55)'); g.addColorStop(1, 'rgba(255,220,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, 6.283); ctx.fill();
-  if (mode === 'baroque') {
-    // hyperbaroque: a diamond instead of the ball
-    // drawn in screen pixels (huge emoji fonts don't render)
-    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = wandAlpha;
-    ctx.font = `${(36 * pulse).toFixed(1)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💎', x * cam.s + cam.x, y * cam.s + cam.y);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = '#f7e21c'; ctx.beginPath(); ctx.arc(x, y, r * pulse, 0, 6.283); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  // the ball (or the diamond in hyperbaroque) is an element above everything, so photos and words never hide it
+  const pulse = 1 + .12 * Math.sin(now / 180);
+  wandEl.classList.toggle('gem', mode === 'baroque');
+  wandEl.style.opacity = wandAlpha.toFixed(3);
+  wandEl.style.transform = `translate(${(x * cam.s + cam.x).toFixed(1)}px,${(y * cam.s + cam.y).toFixed(1)}px) scale(${pulse.toFixed(3)})`;
 }
 let lastFrame = 0;
 function frame(now) {
