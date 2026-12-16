@@ -18,19 +18,6 @@ For me, rot is a "secret third thing": not preserved, not destroyed, but transfo
 
 **[A map of rotopia](https://sarahbg30.github.io/md1-designing-questions/rotopia-site/)**: an interactive map of the research, built from the FigJam map.
 
-| Key | Stop |
-|---|---|
-| `0` | whole map |
-| `Q` | the question: rot + utopia = rotopia |
-| `1` | my angle |
-| `2` | what is rot? |
-| `3` | a world with no rot |
-| `4` | a world with more rot |
-| `5` | conclusion: my research |
-| `6` | opening: the secret third thing |
-
-`→` / `←` next / previous stop · drag / scroll to explore · `+` / `−` growth · `B` blob · `A` AI hyperbaroque · `H` hide buttons · `F` fullscreen
-
 ## Key references
 
 ### Theoretical
