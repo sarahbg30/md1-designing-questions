@@ -16,7 +16,7 @@ For me, rot is a "secret third thing": not preserved, not destroyed, but transfo
 
 ## Presentation
 
-**[A map of rotopia](https://sarahbg30.github.io/md1-designing-questions/rotopia-site/)**: an interactive map of the research, built from the FigJam map.
+**[A map of rotopia](https://sarahbg30.github.io/md1-designing-questions/rotopia-site/)**: an interactive map of the research.
 
 ## Key references
 
