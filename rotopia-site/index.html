@@ -335,7 +335,7 @@ const zoneByPart = {};
 MAP.zones.forEach(z => zoneByPart[z.n.replace('zone ', '')] = z);
 const views = {
   0: { x: 0, y: 0, w: MAP.W, h: MAP.H },
-  1: zoneByPart[1], 2: { x: 3030, y: 90, w: 4030, h: 2010 }, // part 2 + the meme images on its right
+  1: zoneByPart[1], 2: zoneByPart[2],
   3: zoneByPart[3], 4: zoneByPart[4], 5: zoneByPart[5],
 };
 const ORDER = [0, 1, 2, 3, 4, 5];
