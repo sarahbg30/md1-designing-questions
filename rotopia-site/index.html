@@ -338,7 +338,9 @@ const views = {
   1: (MAP.views && MAP.views[1]) || zoneByPart[1], 2: (MAP.views && MAP.views[2]) || zoneByPart[2],
   3: (MAP.views && MAP.views[3]) || zoneByPart[3], 4: (MAP.views && MAP.views[4]) || zoneByPart[4], 5: (MAP.views && MAP.views[5]) || zoneByPart[5],
 };
-const ORDER = [0, 1, 2, 3, 4, 5];
+// 0.5 = first focus: rot + utopia = rotopia, and the question
+views[0.5] = (MAP.views && MAP.views.q) || { x: 3500, y: 2520, w: 2300, h: 700 };
+const ORDER = [0, 0.5, 1, 2, 3, 4, 5];
 let current = 0;
 
 function fit(r, pad = 0.06) {
@@ -1294,7 +1296,7 @@ function frame(now) {
 const hud = document.getElementById('hud');
 ORDER.forEach(k => {
   const b = document.createElement('button');
-  b.textContent = k === 0 ? '◎' : k; b.dataset.k = k; b.title = k === 0 ? 'whole map' : 'part ' + k;
+  b.textContent = k === 0 ? '◎' : k === .5 ? '?' : k; b.dataset.k = k; b.title = k === 0 ? 'whole map' : 'part ' + k;
   b.onclick = e => { e.stopPropagation(); goTo(k); };
   hud.appendChild(b);
 });
@@ -1307,6 +1309,7 @@ MODES.forEach(([m, name]) => {
 });
 addEventListener('keydown', e => {
   if (e.key >= '0' && e.key <= '5') goTo(+e.key);
+  else if (e.key === 'q' || e.key === 'Q') goTo(.5);
   else if (e.key === 'b' || e.key === 'B') setMode('blob');
   else if (e.key === 'a' || e.key === 'A') setMode('baroque');
   else if (e.key === 'm' || e.key === 'M') setMode(MODES[(MODES.findIndex(x => x[0] === mode) + 1) % MODES.length][0]);
