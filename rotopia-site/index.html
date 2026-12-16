@@ -115,8 +115,8 @@
 <div id="hud"></div>
 <div id="modes"></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797413545"></script>
-<script src="images.js?v=1797413545"></script>
+<script src="data.js?v=1797413833"></script>
+<script src="images.js?v=1797413833"></script>
 <script>
 (() => {
 'use strict';
@@ -216,7 +216,7 @@ function makeVein(len, ang, d) {
 const threads = MAP.links.map(([a, ma, b, mb, dashed], idx) => {
   const A = anchor(byId[a], ma), B = anchor(byId[b], mb);
   const dist0 = Math.hypot(B.x - A.x, B.y - A.y);
-  const path = buildPath(A, B, dist0);
+  const path = buildPath(A, B, dist0, byId[a], byId[b]);
   const dist = path.len;
   const P = [A.x, A.y, 0, 0, 0, 0, B.x, B.y];
   const imp = (byId[a].k || byId[b].k) ? 1 : (byId[a].b || byId[b].b ? .6 : .35);
@@ -242,11 +242,14 @@ const threads = MAP.links.map(([a, ma, b, mb, dashed], idx) => {
            minX: Math.min(...xs) - 200, maxX: Math.max(...xs) + 200, minY: Math.min(...ys) - 200, maxY: Math.max(...ys) + 200 };
 });
 
-function buildPath(A, B, dist) {
+function buildPath(A, B, dist, nA, nB) {
   // control polygon: cubic for short links, rounded corner for long perpendicular ones
   const raw = [];
   const perp = (A.dx === 0) !== (B.dx === 0);
-  if (perp && dist > 300) {
+  if (nA && nB && A.dx === B.dx && A.dy === B.dy) {
+    // both ends on the same side (bottom→bottom, top→top…): a bracket, as FigJam draws it
+    roundPoly(raw, bracket(A, B, nA, nB), 50);
+  } else if (perp && dist > 300) {
     const C = A.dx === 0 ? { x: A.x, y: B.y } : { x: B.x, y: A.y };
     const r = Math.min(140, Math.hypot(C.x - A.x, C.y - A.y) * .5, Math.hypot(C.x - B.x, C.y - B.y) * .5);
     const u1 = norm(A, C), u2 = norm(C, B);
@@ -271,6 +274,33 @@ function buildPath(A, B, dist) {
   out.forEach(p => p.s = p.L / (L || 1));
   out.len = L;
   return out;
+}
+function bracket(A, B, nA, nB) {
+  const o = 55;
+  if (A.dx === 0) {
+    const d = A.dy, stacked = Math.min(nA.x + nA.w, nB.x + nB.w) - Math.max(nA.x, nB.x) > -100;
+    if (stacked) {
+      const X = Math.min(nA.x, nB.x) - 70, Y1 = A.y + d * o, Y2 = B.y + d * o;
+      return [A, { x: A.x, y: Y1 }, { x: X, y: Y1 }, { x: X, y: Y2 }, { x: B.x, y: Y2 }, B];
+    }
+    const Y = (d > 0 ? Math.max(A.y, B.y) : Math.min(A.y, B.y)) + d * o;
+    return [A, { x: A.x, y: Y }, { x: B.x, y: Y }, B];
+  }
+  const d = A.dx, X = (d > 0 ? Math.max(A.x, B.x) : Math.min(A.x, B.x)) + d * o;
+  return [A, { x: X, y: A.y }, { x: X, y: B.y }, B];
+}
+function roundPoly(raw, pts, r) {
+  let cur = pts[0];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const P = pts[i - 1], C = pts[i], N = pts[i + 1];
+    const rr = Math.min(r, Math.hypot(C.x - P.x, C.y - P.y) / 2, Math.hypot(N.x - C.x, N.y - C.y) / 2);
+    const u1 = norm(P, C), u2 = norm(C, N);
+    const p1 = { x: C.x - u1.x * rr, y: C.y - u1.y * rr }, p2 = { x: C.x + u2.x * rr, y: C.y + u2.y * rr };
+    line(raw, cur, p1, raw.length > 0);
+    for (let k = 1; k <= 8; k++) { const t = k / 8, u = 1 - t; raw.push([u*u*p1.x + 2*u*t*C.x + t*t*p2.x, u*u*p1.y + 2*u*t*C.y + t*t*p2.y]); }
+    cur = p2;
+  }
+  line(raw, cur, pts[pts.length - 1], raw.length > 0);
 }
 function norm(a, b) { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; }
 function line(arr, a, b, skipFirst) {
@@ -337,10 +367,11 @@ const views = {
   0: { x: 0, y: 0, w: MAP.W, h: MAP.H },
   1: (MAP.views && MAP.views[1]) || zoneByPart[1], 2: (MAP.views && MAP.views[2]) || zoneByPart[2],
   3: (MAP.views && MAP.views[3]) || zoneByPart[3], 4: (MAP.views && MAP.views[4]) || zoneByPart[4], 5: (MAP.views && MAP.views[5]) || zoneByPart[5],
+  6: (MAP.views && MAP.views[6]) || zoneByPart[5], // part 5 split: 5 = conclusion, 6 = opening
 };
 // 0.5 = first focus: rot + utopia = rotopia, and the question
 views[0.5] = (MAP.views && MAP.views.q) || { x: 3500, y: 2520, w: 2300, h: 700 };
-const ORDER = [0, 0.5, 1, 2, 3, 4, 5];
+const ORDER = [0, 0.5, 1, 2, 3, 4, 5, 6];
 let current = 0;
 
 function fit(r, pad = 0.06) {
@@ -1308,7 +1339,7 @@ MODES.forEach(([m, name]) => {
   modesEl.appendChild(b);
 });
 addEventListener('keydown', e => {
-  if (e.key >= '0' && e.key <= '5') goTo(+e.key);
+  if (e.key >= '0' && e.key <= '6') goTo(+e.key);
   else if (e.key === 'q' || e.key === 'Q') goTo(.5);
   else if (e.key === 'b' || e.key === 'B') setMode('blob');
   else if (e.key === 'a' || e.key === 'A') setMode('baroque');
