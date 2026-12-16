@@ -67,6 +67,11 @@
     border: 1.5px solid rgba(242, 220, 27, .5); background: rgba(0, 0, 0, .65);
   }
   body.clean #nav { opacity: 0; }
+  /* light mode for phones: no expensive CSS glows */
+  body.lite .lbl { text-shadow: 0 0 4px #000; }
+  body.lite .lbl.k { box-shadow: none; }
+  body.lite .pic { box-shadow: 0 0 0 2px rgba(242, 220, 27, .35); }
+  body.lite #world { will-change: transform; }
   @media (pointer: coarse), (max-width: 700px) {
     #nav { display: flex; }
     #modes { top: calc(10px + env(safe-area-inset-top)); left: 10px; }
@@ -131,8 +136,8 @@
 <div id="modes"></div>
 <div id="nav"><button id="prev" aria-label="previous">‹</button><button id="next" aria-label="next">›</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797440989"></script>
-<script src="images.js?v=1797440989"></script>
+<script src="data.js?v=1797441258"></script>
+<script src="images.js?v=1797441258"></script>
 <script>
 (() => {
 'use strict';
@@ -140,6 +145,9 @@ const cv = document.getElementById('c');
 let ctx = cv.getContext('2d');
 const world = document.getElementById('world');
 let W = 0, H = 0, DPR = 1, DPR0 = 1;
+// phones and small screens: lighter drawing
+const LITE = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
+if (LITE) document.body.classList.add('lite');
 function applyRes() {
   DPR = mode === 'baroque' ? .55 : DPR0;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -499,10 +507,12 @@ function drawThread(th, t) {
     ctx.setLineDash([]);
     return;
   }
+  if (!LITE) {
   ctx.strokeStyle = 'rgba(190,120,10,.16)'; ctx.lineWidth = base * 2.2;
   ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
   ctx.strokeStyle = `rgba(${YEL},.10)`; ctx.lineWidth = base * 4.5;
   ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  }
   // body with peristaltic pulse (shuttle streaming)
   for (let i = 1; i < pts.length; i += 4) {
     const j = Math.min(pts.length - 1, i + 3), s = pts[Math.min(pts.length - 1, i + 1)][2];
@@ -1307,7 +1317,11 @@ function drawRuinFront(t) {
 }
 
 let t0 = performance.now();
+let lastFrame = 0;
 function frame(now) {
+  // phones: 30 frames per second is enough and halves the work
+  if (LITE && now - lastFrame < 30) { requestAnimationFrame(frame); return; }
+  lastFrame = now;
   clock = (now - t0) / 1000;
   stepGrowth();
   if ((clock * 2 | 0) !== (window._dk || 0)) { window._dk = clock * 2 | 0; stepDecay(); }
@@ -1398,7 +1412,7 @@ addEventListener('wheel', e => {
 }, { passive: false });
 
 function resize() {
-  DPR0 = Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  DPR0 = LITE ? 1 : Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   applyRes();
   if (!anim) goTo(current, true);
 }
