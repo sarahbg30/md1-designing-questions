@@ -1,6 +1,6 @@
 # Rotopia
 
-Courtade Sarah · Designing questions · 16.12.2026
+Designing questions · 16.12.2026
 
 **What futures can we imagine if we let things rot, instead of trying to preserve them forever?**
 
