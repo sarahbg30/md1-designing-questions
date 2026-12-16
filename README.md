@@ -1,4 +1,4 @@
-# rotopia_16-12-2026_designing_questions_sarah_courtade
+# Rotopia
 
 Early stages of the Master's Project and Thesis. Through guest lectures, historical perspectives, methodological input, collective discussions, and tutorials, exploring the challenges shaping interaction design today while progressively defining our own research direction.
 
