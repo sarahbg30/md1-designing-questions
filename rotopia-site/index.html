@@ -107,7 +107,7 @@
   #wand.gem::before { content: '💎'; background: none; box-shadow: none; width: 44px; height: 44px; left: -22px; top: -22px;
     font: 34px/44px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; text-align: center;
     filter: drop-shadow(0 0 10px rgba(255, 255, 255, .9)) drop-shadow(0 0 22px rgba(255, 120, 220, .8)); }
-  #rotcount { position: fixed; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top));
+  #rotcount { position: fixed; right: calc(14px + env(safe-area-inset-right)); top: calc(62px + env(safe-area-inset-top));
     padding: 8px 14px; border-radius: 16px; font: 700 13px "Inter", Helvetica, Arial, sans-serif; color: #c9ff6a;
     border: 1.5px solid rgba(157, 255, 58, .5); background: rgba(0, 0, 0, .6); box-shadow: 0 0 16px rgba(157, 255, 58, .25);
     opacity: 0; transition: opacity .6s; pointer-events: none; }
@@ -185,8 +185,8 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="nav"><button id="zout" aria-label="zoom out">−</button><button id="zin" aria-label="zoom in">+</button></div>
 <div id="hint">1–5 parts · 0 whole map · ← → next · drag / scroll to explore · H hide · + / − growth · B blob · A AI hyperbaroque</div>
-<script src="data.js?v=1797446114"></script>
-<script src="images.js?v=1797446114"></script>
+<script src="data.js?v=1797498612"></script>
+<script src="images.js?v=1797498612"></script>
 <script>
 (() => {
 'use strict';
@@ -1428,6 +1428,7 @@ function drawWanderer(now, vx0, vy0, vx1, vy1) {
     const k = (1 - Math.exp(-dt * 1.6)) * wandAlpha;
     cam.x += (W / 2 - (x * cam.s + cam.x)) * k; cam.y += (H / 2 - (y * cam.s + cam.y)) * k;
   }
+  if (!isFinite(x) || !isFinite(y)) { wand = null; return; }
   // the ball (or the diamond in hyperbaroque) is an element above everything, so photos and words never hide it
   const pulse = 1 + .12 * Math.sin(now / 180);
   wandEl.classList.toggle('gem', mode === 'baroque');
